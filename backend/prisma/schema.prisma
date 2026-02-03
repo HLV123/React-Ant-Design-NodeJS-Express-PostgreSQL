@@ -1,0 +1,152 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User model - Khách hàng và Admin
+model User {
+  id        Int       @id @default(autoincrement())
+  email     String    @unique
+  phone     String    @unique
+  password  String
+  name      String
+  role      Role      @default(CUSTOMER)
+  avatar    String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  bookings  Booking[]
+
+  @@map("users")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+  STYLIST
+}
+
+// Service model - Các dịch vụ của salon
+model Service {
+  id          Int       @id @default(autoincrement())
+  name        String
+  description String
+  price       Int       // Giá tính bằng VND
+  duration    Int       // Thời gian tính bằng phút
+  icon        String    // Emoji hoặc icon class
+  badge       String?   // Badge như "Phổ biến", "Hot", "VIP"
+  color       String    // Màu chủ đạo
+  imageUrl    String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  bookings    Booking[]
+
+  @@map("services")
+}
+
+// Stylist model - Nhân viên tạo mẫu tóc
+model Stylist {
+  id          Int       @id @default(autoincrement())
+  name        String
+  level       String    // Master Stylist, Senior Stylist, etc.
+  rating      Float     @default(5.0)
+  experience  String    // "12 năm"
+  specialties String[]  // ["Tóc nam", "Uốn cao cấp"]
+  avatar      String?   // URL hoặc chữ cái đầu
+  availability String   @default("high") // high, medium, low
+  bio         String?
+  phone       String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  bookings    Booking[]
+  schedules   StylistSchedule[]
+
+  @@map("stylists")
+}
+
+// StylistSchedule - Lịch làm việc của stylist
+model StylistSchedule {
+  id          Int       @id @default(autoincrement())
+  stylistId   Int
+  dayOfWeek   Int       // 0 = Chủ nhật, 1-6 = Thứ 2 - Thứ 7
+  startTime   String    // "09:00"
+  endTime     String    // "21:00"
+  isWorking   Boolean   @default(true)
+
+  stylist     Stylist   @relation(fields: [stylistId], references: [id], onDelete: Cascade)
+
+  @@unique([stylistId, dayOfWeek])
+  @@map("stylist_schedules")
+}
+
+// Booking model - Đặt lịch
+model Booking {
+  id          Int           @id @default(autoincrement())
+  userId      Int?          // Có thể null nếu khách không đăng ký
+  serviceId   Int
+  stylistId   Int
+  
+  // Thông tin khách hàng (cho khách không đăng ký)
+  customerName  String
+  customerPhone String
+  customerEmail String?
+  
+  // Thời gian đặt lịch
+  bookingDate DateTime
+  bookingTime String        // "14:30"
+  
+  // Ghi chú và trạng thái
+  note        String?
+  status      BookingStatus @default(PENDING)
+  totalPrice  Int
+  
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Relations
+  user        User?         @relation(fields: [userId], references: [id])
+  service     Service       @relation(fields: [serviceId], references: [id])
+  stylist     Stylist       @relation(fields: [stylistId], references: [id])
+
+  @@map("bookings")
+}
+
+enum BookingStatus {
+  PENDING     // Chờ xác nhận
+  CONFIRMED   // Đã xác nhận
+  IN_PROGRESS // Đang phục vụ
+  COMPLETED   // Hoàn thành
+  CANCELLED   // Đã hủy
+}
+
+// Review model - Đánh giá
+model Review {
+  id          Int       @id @default(autoincrement())
+  bookingId   Int       @unique
+  rating      Int       // 1-5
+  comment     String?
+  createdAt   DateTime  @default(now())
+
+  @@map("reviews")
+}
+
+// Settings - Cài đặt hệ thống
+model Setting {
+  id          Int       @id @default(autoincrement())
+  key         String    @unique
+  value       String
+  description String?
+
+  @@map("settings")
+}
