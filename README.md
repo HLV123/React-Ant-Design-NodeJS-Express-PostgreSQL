@@ -109,7 +109,7 @@ hetahira-salon/
 - Truy cập: https://www.postgresql.org/download/windows/
 - Tải PostgreSQL 14 trở lên
 - Chạy file installer
-- Ghi nhớ password cho user `postgres`  mật khẩu trên laptop cá nhân của mình là postgre
+- Ghi nhớ password cho user `postgres`  
 - Port mặc định: `5432`
 
 ### 1.2. Stack Builder xuất hiện sau khi cài
